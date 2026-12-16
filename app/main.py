@@ -31,18 +31,38 @@ from app.validation import Validador, traducir_errores
 MAX_FILAS = 1000
 logger = get_logger()
 
+def _error_doc(descripcion: str, ejemplo: str) -> dict[str, Any]:
+    """Arma la documentación de una respuesta de error para Swagger.
+
+    Args:
+        descripcion: Cuándo ocurre el error.
+        ejemplo: Valor de ejemplo del campo ``detail``.
+
+    Returns:
+        Entrada para el parámetro ``responses`` de FastAPI.
+    """
+    return {
+        "model": ErrorRespuesta,
+        "description": descripcion,
+        "content": {"application/json": {"example": {"detail": ejemplo}}},
+    }
+
+
 # Respuestas de error que se documentan en Swagger (/docs)
 ERRORES_PREDICCION: dict[int | str, dict[str, Any]] = {
-    422: {
-        "model": ErrorRespuesta,
-        "description": "Datos rechazados: falta una columna obligatoria, "
-        "una columna numérica trae texto o el lote no es válido",
-    },
-    500: {
-        "model": ErrorRespuesta,
-        "description": "El modelo generó un valor no numérico o infinito",
-    },
-    503: {"model": ErrorRespuesta, "description": "Modelo no cargado"},
+    422: _error_doc(
+        "Datos rechazados: falta una columna obligatoria, una columna "
+        "numérica trae texto o el lote no es válido",
+        "Falta la columna obligatoria 'shop_id'",
+    ),
+    500: _error_doc(
+        "El modelo generó un valor no numérico o infinito",
+        "El modelo generó un valor no numérico",
+    ),
+    503: _error_doc(
+        "El modelo no se pudo cargar al iniciar la API",
+        "El modelo no está cargado; revisa /health y el log",
+    ),
 }
 
 
