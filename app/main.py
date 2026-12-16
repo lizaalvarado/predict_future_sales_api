@@ -143,7 +143,12 @@ app = FastAPI(
     description=(
         "Predice las unidades vendidas en el mes (`item_cnt_month`) de un "
         "par tienda-producto con el pipeline LightGBM del Proyecto #2. "
-        "Las predicciones se recortan a [0, 20]."
+        "Las predicciones se recortan a [0, 20].\n\n"
+        "**Documentación completa** (instalación, tabla de columnas de "
+        "entrada, ejemplos de `curl`, errores y registro): "
+        "[README del repositorio]"
+        "(https://github.com/lizaalvarado/predict_future_sales_api"
+        "#readme)"
     ),
     version="1.0.0",
     lifespan=lifespan,
