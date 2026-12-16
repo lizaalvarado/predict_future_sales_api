@@ -5,15 +5,18 @@ Levantar con::
     uvicorn app.main:app --reload    # http://127.0.0.1:8000/docs
 """
 
+import json
 import math
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
@@ -29,7 +32,24 @@ from app.schemas import (
 from app.validation import Validador, traducir_errores
 
 MAX_FILAS = 1000
+EJEMPLOS_DIR = Path(__file__).resolve().parents[1] / "ejemplos"
+NOTA_EJEMPLO = (
+    "Respuesta real obtenida con el ejemplo de entrada; el `uuid` y la "
+    "fecha cambian en cada solicitud."
+)
 logger = get_logger()
+
+
+def _ejemplo(nombre: str) -> Any:  # noqa: ANN401 - JSON arbitrario
+    """Lee un archivo JSON de la carpeta ``ejemplos/``.
+
+    Args:
+        nombre: Nombre del archivo.
+
+    Returns:
+        Contenido del JSON (objeto o arreglo).
+    """
+    return json.loads((EJEMPLOS_DIR / nombre).read_text(encoding="utf-8"))
 
 def _error_doc(descripcion: str, ejemplo: str) -> dict[str, Any]:
     """Arma la documentación de una respuesta de error para Swagger.
@@ -267,8 +287,7 @@ def predict_multiple_rows(
         Body(
             min_length=1,
             max_length=MAX_FILAS,
-            examples=[[FilaEntrada.model_config["json_schema_extra"]
-                       ["example"]]],
+            examples=[_ejemplo("lote_swagger.json")],
         ),
     ],
     request: Request,
@@ -348,3 +367,48 @@ def predict_multiple_rows(
         len(filas) - len(validas),
     )
     return resultados
+
+
+def openapi_con_ejemplos_reales() -> dict[str, Any]:
+    """Genera la documentación OpenAPI con respuestas reales de ejemplo.
+
+    FastAPI elimina los valores ``null`` de los ejemplos al generar la
+    documentación. Por eso las respuestas reales (guardadas en
+    ``ejemplos/respuesta_*.json``) se insertan **después** de generarla, y
+    los ``null`` del lote (``error``, ``item_cnt_month``) se conservan.
+
+    Returns:
+        Esquema OpenAPI que se sirve en ``/openapi.json`` y ``/docs``.
+    """
+    if app.openapi_schema:
+        return app.openapi_schema
+    esquema = get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        routes=app.routes,
+    )
+    ejemplos = {
+        ("/health", "get"): (
+            "respuesta_health.json",
+            "Respuesta real de la API con el modelo cargado.",
+        ),
+        ("/predict_one_row", "post"): (
+            "respuesta_una_fila.json",
+            NOTA_EJEMPLO,
+        ),
+        ("/predict_multiple_rows", "post"): (
+            "respuesta_lote.json",
+            NOTA_EJEMPLO,
+        ),
+    }
+    for (ruta, metodo), (archivo, nota) in ejemplos.items():
+        respuesta = esquema["paths"][ruta][metodo]["responses"]["200"]
+        respuesta["description"] = nota
+        contenido = respuesta["content"]["application/json"]
+        contenido["example"] = _ejemplo(archivo)
+    app.openapi_schema = esquema
+    return esquema
+
+
+app.openapi = openapi_con_ejemplos_reales

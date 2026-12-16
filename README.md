@@ -109,11 +109,19 @@ código del entrenamiento:
 |---|---|---|---|
 | `una_fila.json` | Tienda 31 × *Grand Theft Auto V* (PC) | 9.47 | `curl`; trae `item_cnt_month_lag_12: null` (el juego salió en abril 2015) |
 | `varias_filas.json` | 3 pares; el segundo sin `shop_id` | 9.47 · error · 15.33 | `curl` del lote |
-| `ejemplo_swagger.json` | Tienda 31 × *Grand Theft Auto V* (PS3) | 3.76 | Ejemplo de Swagger (`/docs`) |
+| `ejemplo_swagger.json` | Tienda 31 × *Grand Theft Auto V* (PS3) | 3.76 | Ejemplo de entrada de `/predict_one_row` en Swagger |
+| `lote_swagger.json` | El par anterior + el mismo sin `shop_id` | 3.76 · error | Ejemplo de entrada de `/predict_multiple_rows` en Swagger |
+| `respuesta_*.json` | — | — | **Respuestas reales** de la API a los ejemplos de Swagger y a `/health` |
 
-> **¿Por qué Swagger usa otro ejemplo?** Al publicar la documentación, FastAPI elimina los campos con valor `null` de los
-> ejemplos. Un ejemplo con `null` llegaría incompleto a "Try it out" y la API respondería 422 por la columna faltante. Por
-> eso Swagger usa una fila real **sin nulos**. Desde `curl` o la web app, `null` se envía y se imputa normalmente.
+> **¿Por qué Swagger usa otro ejemplo de entrada?** Al publicar la documentación, FastAPI elimina los campos con valor
+> `null` de los ejemplos. Un ejemplo con `null` llegaría incompleto a "Try it out" y la API respondería 422 por la columna
+> faltante. Por eso Swagger usa una fila real **sin nulos**. Desde `curl` o la web app, `null` se envía y se imputa
+> normalmente.
+>
+> **Ejemplos de respuesta en Swagger:** no son inventados. Son las respuestas que dio la API al recibir los ejemplos de
+> entrada (`ejemplos/respuesta_*.json`, generadas el 2026-12-16), con su `uuid` y su fecha reales; esos `uuid` quedaron
+> registrados en el `logs/api.log` de esa ejecución. Se insertan después de generar la documentación
+> (`openapi_con_ejemplos_reales` en `app/main.py`) para conservar los `null` del lote.
 
 ### Columnas de entrada
 

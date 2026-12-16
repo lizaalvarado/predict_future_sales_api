@@ -1,0 +1,6 @@
+{
+  "status": "ok",
+  "model_loaded": true,
+  "model": "LGBMRegressor",
+  "detail": null
+}
