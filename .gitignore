@@ -1,0 +1,27 @@
+# Entornos virtuales
+.venv/
+venv/
+env/
+
+# Cachés de Python y herramientas
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Logs de la API (se conserva la carpeta con .gitkeep)
+logs/*.log
+logs/*.log.*
+
+# Variables de entorno y credenciales
+.env
+kaggle.json
+
+# Datos crudos de Kaggle: nunca se suben
+sales_train.csv
+data/
+
+# Sistema / editor
+.DS_Store
+.vscode/
+.idea/

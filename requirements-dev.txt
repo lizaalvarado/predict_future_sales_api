@@ -1,0 +1,3 @@
+# Herramientas de desarrollo (no se necesitan para correr la API)
+-r requirements.txt
+ruff==0.17.7
