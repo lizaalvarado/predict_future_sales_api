@@ -103,7 +103,17 @@ mes anterior y su precio, pero `item_id` identifica el par en el log y permite a
 entrenamiento.
 
 Las filas de ejemplo (`ejemplos/`) son **filas reales de noviembre 2015** (`date_block_num = 34`), construidas con el mismo
-código del entrenamiento. Swagger muestra la primera como ejemplo.
+código del entrenamiento:
+
+| Archivo | Par | Predicción | Uso |
+|---|---|---|---|
+| `una_fila.json` | Tienda 31 × *Grand Theft Auto V* (PC) | 9.47 | `curl`; trae `item_cnt_month_lag_12: null` (el juego salió en abril 2015) |
+| `varias_filas.json` | 3 pares; el segundo sin `shop_id` | 9.47 · error · 15.33 | `curl` del lote |
+| `ejemplo_swagger.json` | Tienda 31 × *Grand Theft Auto V* (PS3) | 3.76 | Ejemplo de Swagger (`/docs`) |
+
+> **¿Por qué Swagger usa otro ejemplo?** Al publicar la documentación, FastAPI elimina los campos con valor `null` de los
+> ejemplos. Un ejemplo con `null` llegaría incompleto a "Try it out" y la API respondería 422 por la columna faltante. Por
+> eso Swagger usa una fila real **sin nulos**. Desde `curl` o la web app, `null` se envía y se imputa normalmente.
 
 ### Columnas de entrada
 
