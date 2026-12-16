@@ -19,11 +19,31 @@ from pydantic import ValidationError
 
 from app import model as modelo
 from app.logging_config import get_logger
-from app.schemas import FilaEntrada, PrediccionLote, PrediccionRespuesta, Salud
+from app.schemas import (
+    ErrorRespuesta,
+    FilaEntrada,
+    PrediccionLote,
+    PrediccionRespuesta,
+    Salud,
+)
 from app.validation import Validador, traducir_errores
 
 MAX_FILAS = 1000
 logger = get_logger()
+
+# Respuestas de error que se documentan en Swagger (/docs)
+ERRORES_PREDICCION: dict[int | str, dict[str, Any]] = {
+    422: {
+        "model": ErrorRespuesta,
+        "description": "Datos rechazados: falta una columna obligatoria, "
+        "una columna numérica trae texto o el lote no es válido",
+    },
+    500: {
+        "model": ErrorRespuesta,
+        "description": "El modelo generó un valor no numérico o infinito",
+    },
+    503: {"model": ErrorRespuesta, "description": "Modelo no cargado"},
+}
 
 
 def _ahora() -> str:
@@ -126,7 +146,14 @@ def _requiere_modelo(request: Request) -> None:
         )
 
 
-@app.get("/health", response_model=Salud, tags=["Estado"])
+@app.get(
+    "/health",
+    response_model=Salud,
+    tags=["Estado"],
+    summary="Estado de la API",
+    description="Indica si la API está activa y si el modelo se cargó "
+    "correctamente al iniciar.",
+)
 def health(request: Request) -> Salud:
     """Indica si la API está activa y si el modelo se cargó.
 
@@ -152,6 +179,11 @@ def health(request: Request) -> Salud:
     "/predict_one_row",
     response_model=PrediccionRespuesta,
     tags=["Predicción"],
+    summary="Predice un par tienda-producto",
+    description="Recibe un objeto JSON plano con las 31 columnas "
+    "obligatorias (aceptan `null`; las columnas extra se ignoran) y "
+    "devuelve las unidades estimadas del mes, recortadas a [0, 20].",
+    responses=ERRORES_PREDICCION,
 )
 def predict_one_row(fila: FilaEntrada, request: Request) -> dict[str, Any]:
     """Predice las ventas mensuales de un par tienda-producto.
@@ -202,6 +234,12 @@ def predict_one_row(fila: FilaEntrada, request: Request) -> dict[str, Any]:
     "/predict_multiple_rows",
     response_model=list[PrediccionLote],
     tags=["Predicción"],
+    summary="Predice de 1 a 1,000 pares tienda-producto",
+    description="Recibe un arreglo JSON (sin llave contenedora) de 1 a "
+    "1,000 filas. Devuelve un resultado por fila, en el mismo orden y con "
+    "el mismo `timestamp`. Una fila inválida trae `item_cnt_month: null` "
+    "y su `error`, sin detener el lote.",
+    responses=ERRORES_PREDICCION,
 )
 def predict_multiple_rows(
     filas: Annotated[

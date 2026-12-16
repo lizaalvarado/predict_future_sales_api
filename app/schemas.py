@@ -11,8 +11,11 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field
 
 EJEMPLO_PATH = Path(__file__).resolve().parents[1] / "ejemplos"
+# FastAPI elimina los valores null de los ejemplos al publicar la
+# documentación; por eso Swagger usa una fila real sin nulos (tienda 31 ×
+# Grand Theft Auto V para PS3). Los ejemplos con null están en ejemplos/.
 EJEMPLO_FILA = json.loads(
-    (EJEMPLO_PATH / "una_fila.json").read_text(encoding="utf-8")
+    (EJEMPLO_PATH / "ejemplo_swagger.json").read_text(encoding="utf-8")
 )
 
 
@@ -141,6 +144,16 @@ class PrediccionLote(BaseModel):
     timestamp: str = Field(..., description="Mismo valor para todo el lote")
     error: str | None = Field(
         ..., description="Motivo del fallo, o null si se predijo"
+    )
+
+
+class ErrorRespuesta(BaseModel):
+    """Cuerpo de las respuestas de error (422, 500 y 503)."""
+
+    detail: str = Field(
+        ...,
+        description="Causa del error en español",
+        examples=["Falta la columna obligatoria 'shop_id'"],
     )
 
 
